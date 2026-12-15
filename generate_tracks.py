@@ -58,6 +58,12 @@ def main():
             p for p in MEDIA_DIR.rglob("*")
             if p.is_file() and p.suffix.lower() in AUDIO_EXTS
         ]
+        # 同じフォルダに同名のMP4があれば、他形式は一覧から除外する。
+        mp4_stems = {p.with_suffix("") for p in media_files if p.suffix.lower() == ".mp4"}
+        media_files = [
+            p for p in media_files
+            if p.suffix.lower() == ".mp4" or p.with_suffix("") not in mp4_stems
+        ]
         media_files.sort(key=natural_sort_key)
 
         for idx, file_path in enumerate(media_files, start=1):
