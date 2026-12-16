@@ -585,6 +585,18 @@
 
     const FAV_STORAGE_KEY = "my_music_player_favorites_v2";
     let favorites = new Set(JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || "[]"));
+    // Keep favorites when a video is replaced by its MP3 edition.
+    let migratedFavorites = false;
+    for (const track of trackList) {
+      if (!track.src?.endsWith(".mp3")) continue;
+      const oldSrc = track.src.slice(0, -4) + ".mp4";
+      if (favorites.delete(oldSrc)) {
+        favorites.add(track.src);
+        migratedFavorites = true;
+      }
+    }
+    if (migratedFavorites) saveFavorites();
+    videoToggleBtn.style.display = "none";
     let activeFilter = "すべて";
     let filteredTracks = [...trackList];
     let currentTrackKey = null;
@@ -650,7 +662,7 @@
       playlistEl.innerHTML = "";
       if (filteredTracks.length === 0) {
         const msg = trackList.length === 0
-          ? "media フォルダに MP4 を入れて GitHub へ反映してください。<br>（PCローカル確認時は generate_tracks.py を実行）"
+          ? "media フォルダに MP3 を入れて GitHub へ反映してください。<br>（PCローカル確認時は generate_tracks.py を実行）"
           : "該当する曲がありません";
         playlistEl.innerHTML = `<div class="empty-msg">${msg}</div>`;
         return;
@@ -774,7 +786,7 @@
       if (track.cover) {
         artwork.push({
           src: new URL(track.cover, window.location.href).href,
-          sizes: "512x512"
+          sizes: "1024x1024"
         });
       }
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -803,6 +815,12 @@
       updateLyricsSheet(track);
       renderPlaylist();
 
+      const hasVideo = track.src.endsWith(".mp4");
+      videoToggleBtn.style.display = hasVideo ? "" : "none";
+      if (!hasVideo) {
+        videoStage.classList.remove("open");
+        videoToggleBtn.classList.remove("active");
+      }
       player.src = track.src;
       player.load();
       player.play().catch(err => console.warn("再生エラー:", err));
