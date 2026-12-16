@@ -451,6 +451,7 @@
     }
 
     .sheet-cover-wrap {
+      position: relative;
       width: 100%;
       aspect-ratio: 1;
       border-radius: 14px;
@@ -489,11 +490,37 @@
       margin-bottom: 24px;
     }
 
+    .lyrics-sheet.has-lyrics .sheet-body {
+      padding: 16px 6px;
+      overflow: hidden;
+    }
+
+    .lyrics-sheet.has-lyrics .sheet-navigation {
+      max-width: calc(100dvh - 170px - env(safe-area-inset-top) - env(safe-area-inset-bottom) + 100px);
+      grid-template-columns: 44px minmax(0, 460px) 44px;
+      gap: 6px;
+    }
+
+    .lyrics-sheet.has-lyrics .sheet-track-genre {
+      margin-bottom: 0;
+    }
+
     .lyrics-text {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y pinch-zoom;
+      padding: 20px 10px;
+      background: rgba(6, 8, 16, 0.62);
+      text-shadow: 0 1px 4px #000;
+      scrollbar-color: rgba(255, 255, 255, 0.6) transparent;
+      scrollbar-width: thin;
       white-space: pre-wrap;
       line-height: 1.9;
-      font-size: 15px;
-      color: var(--text);
+      font-size: clamp(15px, 3.8vw, 18px);
+      font-weight: 600;
+      color: #fff;
       text-align: center;
       word-break: break-word;
     }
@@ -563,12 +590,13 @@
         <div class="sheet-cover-wrap">
           <img id="sheet-cover-img" alt="cover">
           <span id="sheet-cover-placeholder" class="sheet-cover-placeholder">🎵</span>
+          <div id="lyrics-text" class="lyrics-text" tabindex="0" role="region" aria-label="歌詞" hidden></div>
         </div>
         <button id="sheet-next-btn" class="ctrl-btn" aria-label="次の曲を再生">⏭</button>
       </div>
       <div id="sheet-title" class="sheet-track-title">曲を選択してください</div>
       <div id="sheet-genre" class="sheet-track-genre">-</div>
-      <div id="lyrics-text" class="lyrics-text"></div>
+      <div id="lyrics-empty" class="lyrics-empty" hidden>この曲には歌詞が登録されていません</div>
     </div>
   </div>
 
@@ -603,6 +631,7 @@
     const sheetTitleEl = document.getElementById("sheet-title");
     const sheetGenreEl = document.getElementById("sheet-genre");
     const lyricsTextEl = document.getElementById("lyrics-text");
+    const lyricsEmptyEl = document.getElementById("lyrics-empty");
 
     const FAV_STORAGE_KEY = "my_music_player_favorites_v2";
     let favorites = new Set(JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || "[]"));
@@ -793,13 +822,12 @@
         sheetCoverPlaceholder.style.display = "block";
       }
 
-      if (track.lyrics && track.lyrics.trim()) {
-        lyricsTextEl.className = "lyrics-text";
-        lyricsTextEl.textContent = track.lyrics.trim();
-      } else {
-        lyricsTextEl.className = "lyrics-empty";
-        lyricsTextEl.textContent = "この曲には歌詞が登録されていません";
-      }
+      const lyrics = (track.lyrics || "").trim();
+      lyricsSheet.classList.toggle("has-lyrics", Boolean(lyrics));
+      lyricsEmptyEl.hidden = Boolean(lyrics);
+      lyricsTextEl.hidden = !lyrics;
+      lyricsTextEl.textContent = lyrics;
+      lyricsTextEl.scrollTop = 0;
     }
 
     function updateMediaSession(track) {
