@@ -385,7 +385,7 @@
     .lyrics-sheet {
       position: fixed;
       inset: 0;
-      background: rgba(12, 12, 18, 0.96);
+      background: #0c0c12;
       z-index: 100;
       display: none;
       flex-direction: column;
@@ -412,17 +412,6 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--text-sub);
-    }
-
-    .close-sheet-btn {
-      background: var(--surface-hover);
-      border: none;
-      color: var(--text);
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      font-size: 16px;
-      cursor: pointer;
     }
 
     .sheet-body {
@@ -476,12 +465,41 @@
       opacity: 0.7;
     }
 
+    .sheet-modes .ctrl-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+    }
+
+    .sheet-modes .ctrl-btn:not(.active) {
+      opacity: 0.65;
+      filter: grayscale(1);
+    }
+
     .sheet-track-title {
+      min-height: 44px;
+      padding: 4px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      overflow-wrap: anywhere;
       text-align: center;
       font-size: 19px;
       font-weight: 700;
       margin-bottom: 4px;
     }
+
+    .sheet-track-title::before {
+      content: "▶";
+      font-size: 14px;
+      margin-right: 7px;
+      color: var(--accent);
+    }
+
+    .sheet-track-title.playing::before { content: "Ⅱ"; }
+    .sheet-track-title:active { color: var(--accent); }
+    .sheet-navigation.sheet-modes { margin-bottom: 2px; }
 
     .sheet-track-genre {
       text-align: center;
@@ -496,7 +514,7 @@
     }
 
     .lyrics-sheet.has-lyrics .sheet-navigation {
-      max-width: calc(100dvh - 170px - env(safe-area-inset-top) - env(safe-area-inset-bottom) + 100px);
+      max-width: calc(100dvh - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom) + 100px);
       grid-template-columns: 44px minmax(0, 460px) 44px;
       gap: 6px;
     }
@@ -534,7 +552,7 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <div id="library-view" class="app">
     <section class="player-card">
       <div id="video-stage" class="video-stage">
         <video id="media-player" playsinline webkit-playsinline preload="metadata"></video>
@@ -551,7 +569,7 @@
         </div>
         <div class="sub-actions">
           <button id="video-toggle-btn" class="pill-btn">映像</button>
-          <button id="lyrics-open-btn" class="pill-btn">歌詞</button>
+          <button id="lyrics-open-btn" class="pill-btn">再生画面</button>
           <button id="fav-current-btn" class="fav-current-btn" aria-label="お気に入り">♡</button>
         </div>
       </div>
@@ -582,7 +600,7 @@
   <div id="lyrics-sheet" class="lyrics-sheet" aria-hidden="true">
     <div class="sheet-header">
       <span class="sheet-header-title">ジャケット / 歌詞</span>
-      <button id="close-sheet-btn" class="close-sheet-btn" aria-label="閉じる">✕</button>
+      <button id="close-sheet-btn" class="pill-btn">曲一覧</button>
     </div>
     <div class="sheet-body">
       <div class="sheet-navigation">
@@ -594,7 +612,13 @@
         </div>
         <button id="sheet-next-btn" class="ctrl-btn" aria-label="次の曲を再生">⏭</button>
       </div>
-      <div id="sheet-title" class="sheet-track-title">曲を選択してください</div>
+      <div class="sheet-navigation sheet-modes">
+        <button id="sheet-shuffle-btn" class="ctrl-btn sub" aria-label="シャッフル">🔀</button>
+        <button id="sheet-title" class="sheet-track-title">曲を選択してください</button>
+        <button id="sheet-repeat-btn" class="ctrl-btn sub" aria-label="リピート">
+          🔁<span class="repeat-badge">1</span>
+        </button>
+      </div>
       <div id="sheet-genre" class="sheet-track-genre">-</div>
       <div id="lyrics-empty" class="lyrics-empty" hidden>この曲には歌詞が登録されていません</div>
     </div>
@@ -621,6 +645,9 @@
     const nextBtn = document.getElementById("next-btn");
     const shuffleBtn = document.getElementById("shuffle-btn");
     const repeatBtn = document.getElementById("repeat-btn");
+    const shuffleButtons = [shuffleBtn, document.getElementById("sheet-shuffle-btn")];
+    const repeatButtons = [repeatBtn, document.getElementById("sheet-repeat-btn")];
+    const libraryView = document.getElementById("library-view");
     const filterBar = document.getElementById("filter-bar");
     const playlistEl = document.getElementById("playlist");
 
@@ -780,7 +807,10 @@
         item.appendChild(info);
         item.appendChild(favBtn);
 
-        item.addEventListener("click", () => loadAndPlay(track));
+        item.addEventListener("click", () => {
+          loadAndPlay(track);
+          openLyricsSheet();
+        });
         playlistEl.appendChild(item);
       });
     }
@@ -847,7 +877,7 @@
       });
     }
 
-    function loadAndPlay(track) {
+    function loadAndPlay(track, autoplay = true) {
       currentTrackKey = getTrackKey(track);
       currentTitleEl.textContent = track.title;
       currentGenreEl.textContent = track.genre || "その他";
@@ -873,7 +903,8 @@
       }
       player.src = track.src;
       player.load();
-      player.play().catch(err => console.warn("再生エラー:", err));
+      updateTitleButton();
+      if (autoplay) player.play().catch(err => console.warn("再生エラー:", err));
       updateMediaSession(track);
     }
 
@@ -944,10 +975,12 @@
     });
 
     function openLyricsSheet() {
+      libraryView.inert = true;
       lyricsSheet.classList.add("open");
       lyricsSheet.setAttribute("aria-hidden", "false");
     }
     function closeLyricsSheet() {
+      libraryView.inert = false;
       lyricsSheet.classList.remove("open");
       lyricsSheet.setAttribute("aria-hidden", "true");
     }
@@ -962,31 +995,45 @@
     prevBtn.addEventListener("click", playPrev);
     favCurrentBtn.addEventListener("click", () => toggleFavorite(currentTrackKey));
 
-    shuffleBtn.addEventListener("click", () => {
-      isShuffle = !isShuffle;
-      shuffleBtn.classList.toggle("active", isShuffle);
-    });
+    sheetTitleEl.addEventListener("click", togglePlay);
 
-    repeatBtn.addEventListener("click", () => {
-      if (repeatMode === "all") {
-        repeatMode = "one";
-        repeatBtn.classList.add("active", "repeat-one");
-      } else if (repeatMode === "one") {
-        repeatMode = "off";
-        repeatBtn.classList.remove("active", "repeat-one");
-      } else {
-        repeatMode = "all";
-        repeatBtn.classList.add("active");
-        repeatBtn.classList.remove("repeat-one");
+    function updateModes() {
+      for (const button of shuffleButtons) {
+        button.classList.toggle("active", isShuffle);
+        button.setAttribute("aria-pressed", String(isShuffle));
       }
-    });
+      const label = { all: "全曲リピート", one: "1曲リピート", off: "リピートなし" }[repeatMode];
+      for (const button of repeatButtons) {
+        button.classList.toggle("active", repeatMode !== "off");
+        button.classList.toggle("repeat-one", repeatMode === "one");
+        button.setAttribute("aria-label", label);
+        button.title = label;
+      }
+    }
+
+    shuffleButtons.forEach(button => button.addEventListener("click", () => {
+      isShuffle = !isShuffle;
+      updateModes();
+    }));
+    repeatButtons.forEach(button => button.addEventListener("click", () => {
+      repeatMode = { all: "one", one: "off", off: "all" }[repeatMode];
+      updateModes();
+    }));
+
+    function updateTitleButton() {
+      sheetTitleEl.classList.toggle("playing", !player.paused);
+      const action = player.paused ? "再生" : "一時停止";
+      sheetTitleEl.setAttribute("aria-label", sheetTitleEl.textContent + "を" + action);
+    }
 
     player.addEventListener("play", () => {
+      updateTitleButton();
       playBtn.textContent = "⏸";
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
     });
 
     player.addEventListener("pause", () => {
+      updateTitleButton();
       playBtn.textContent = "▶";
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
     });
@@ -1024,7 +1071,14 @@
       });
     }
 
-    applyFilter();
+    updateModes();
+    if (trackList.length) {
+      buildFilters();
+      loadAndPlay(trackList[0], false);
+      openLyricsSheet();
+    } else {
+      applyFilter();
+    }
   </script>
 </body>
 </html>
