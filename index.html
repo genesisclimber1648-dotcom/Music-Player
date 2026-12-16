@@ -512,7 +512,22 @@
       margin-bottom: 0;
     }
 
+    #lyrics-toggle {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    #lyrics-toggle:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: -4px;
+    }
+
     .lyrics-text {
+      cursor: pointer;
       position: absolute;
       inset: 0;
       overflow-y: auto;
@@ -713,6 +728,7 @@
         <div class="sheet-cover-wrap">
           <img id="sheet-cover-img" alt="cover">
           <span id="sheet-cover-placeholder" class="sheet-cover-placeholder">🎵</span>
+          <button id="lyrics-toggle" type="button" aria-controls="lyrics-text" aria-label="歌詞を表示" hidden></button>
           <div id="lyrics-text" class="lyrics-text" tabindex="0" role="region" aria-label="歌詞" hidden></div>
         </div>
         <button id="sheet-next-btn" class="ctrl-btn" aria-label="次の曲を再生"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17 4h3v16h-3zM4 4v16l12-8z"/></svg></button>
@@ -763,6 +779,7 @@
     const sheetTitleEl = document.getElementById("sheet-title");
     const sheetGenreEl = document.getElementById("sheet-genre");
     const lyricsTextEl = document.getElementById("lyrics-text");
+    const lyricsToggle = document.getElementById("lyrics-toggle");
     const lyricsEmptyEl = document.getElementById("lyrics-empty");
 
     const FAV_STORAGE_KEY = "my_music_player_favorites_v2";
@@ -942,6 +959,35 @@
       favCurrentBtn.textContent = isFav ? "♥" : "♡";
     }
 
+    function showLyrics(visible) {
+      lyricsTextEl.hidden = !visible;
+      lyricsToggle.setAttribute("aria-expanded", String(visible));
+      lyricsToggle.setAttribute("aria-label", visible ? "歌詞を隠す" : "歌詞を表示");
+    }
+
+    lyricsToggle.addEventListener("click", () => {
+      if (!lyricsToggle.hidden) showLyrics(lyricsTextEl.hidden);
+    });
+
+    // スクロールやドラッグの後に発生するクリックは無視する。
+    let lyricTap = null;
+    lyricsTextEl.addEventListener("pointerdown", e => {
+      lyricTap = e.isPrimary && e.button === 0
+        ? { x: e.clientX, y: e.clientY, top: lyricsTextEl.scrollTop } : null;
+    });
+    lyricsTextEl.addEventListener("pointermove", e => {
+      if (lyricTap && Math.hypot(e.clientX - lyricTap.x, e.clientY - lyricTap.y) > 8) {
+        lyricTap = null;
+      }
+    });
+    lyricsTextEl.addEventListener("pointercancel", () => { lyricTap = null; });
+    lyricsTextEl.addEventListener("click", e => {
+      const tap = lyricTap;
+      lyricTap = null;
+      if (e.detail && (!tap || tap.top !== lyricsTextEl.scrollTop)) return;
+      if (!lyricsTextEl.hidden) showLyrics(false);
+    });
+
     function updateLyricsSheet(track) {
       if (!track) return;
       lyricsSheet.querySelector(".sheet-body").scrollTop = 0;
@@ -959,7 +1005,9 @@
 
       const lyrics = (track.lyrics || "").trim();
       lyricsEmptyEl.hidden = Boolean(lyrics);
-      lyricsTextEl.hidden = !lyrics;
+      lyricTap = null;
+      lyricsToggle.hidden = !lyrics;
+      showLyrics(Boolean(lyrics));
       lyricsTextEl.textContent = lyrics;
       lyricsTextEl.scrollTop = 0;
     }
