@@ -432,10 +432,27 @@
       padding: 20px 22px 48px;
     }
 
-    .sheet-cover-wrap {
-      width: 220px;
-      height: 220px;
+    .sheet-navigation {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 220px) 44px;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(8px, 3vw, 18px);
       margin: 0 auto 18px;
+    }
+
+    .sheet-navigation .ctrl-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .sheet-navigation .ctrl-btn:active {
+      background: var(--accent);
+    }
+
+    .sheet-cover-wrap {
+      width: 100%;
+      aspect-ratio: 1;
       border-radius: 14px;
       overflow: hidden;
       background: linear-gradient(135deg, #2a3352, #1b1e2e);
@@ -541,9 +558,13 @@
       <button id="close-sheet-btn" class="close-sheet-btn" aria-label="閉じる">✕</button>
     </div>
     <div class="sheet-body">
-      <div class="sheet-cover-wrap">
-        <img id="sheet-cover-img" alt="cover">
-        <span id="sheet-cover-placeholder" class="sheet-cover-placeholder">🎵</span>
+      <div class="sheet-navigation">
+        <button id="sheet-prev-btn" class="ctrl-btn" aria-label="前の曲を再生">⏮</button>
+        <div class="sheet-cover-wrap">
+          <img id="sheet-cover-img" alt="cover">
+          <span id="sheet-cover-placeholder" class="sheet-cover-placeholder">🎵</span>
+        </div>
+        <button id="sheet-next-btn" class="ctrl-btn" aria-label="次の曲を再生">⏭</button>
       </div>
       <div id="sheet-title" class="sheet-track-title">曲を選択してください</div>
       <div id="sheet-genre" class="sheet-track-genre">-</div>
@@ -759,6 +780,7 @@
 
     function updateLyricsSheet(track) {
       if (!track) return;
+      lyricsSheet.querySelector(".sheet-body").scrollTop = 0;
       sheetTitleEl.textContent = track.title;
       sheetGenreEl.textContent = track.genre || "その他";
 
@@ -878,6 +900,11 @@
         player.currentTime = 0;
         return;
       }
+      playPreviousTrack();
+    }
+
+    function playPreviousTrack() {
+      if (filteredTracks.length === 0) return;
       const currentIdx = filteredTracks.findIndex(t => getTrackKey(t) === currentTrackKey);
       const prevIdx = currentIdx <= 0 ? filteredTracks.length - 1 : currentIdx - 1;
       loadAndPlay(filteredTracks[prevIdx]);
@@ -899,6 +926,8 @@
     lyricsOpenBtn.addEventListener("click", openLyricsSheet);
     coverBox.addEventListener("click", openLyricsSheet);
     closeSheetBtn.addEventListener("click", closeLyricsSheet);
+    document.getElementById("sheet-prev-btn").addEventListener("click", playPreviousTrack);
+    document.getElementById("sheet-next-btn").addEventListener("click", () => playNext(false));
 
     playBtn.addEventListener("click", togglePlay);
     nextBtn.addEventListener("click", () => playNext(false));
