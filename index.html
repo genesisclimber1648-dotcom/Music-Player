@@ -841,6 +841,7 @@
         const btn = document.createElement("button");
         btn.className = `filter-chip${activeFilter === label ? " active" : ""}`;
         btn.textContent = label === "お気に入り" ? "♥ お気に入り" : label;
+        btn.setAttribute("aria-pressed", String(activeFilter === label));
         btn.addEventListener("click", () => {
           activeFilter = label;
           applyFilter();
@@ -866,7 +867,9 @@
       if (filteredTracks.length === 0) {
         const msg = trackList.length === 0
           ? "media フォルダに MP3 を入れて GitHub へ反映してください。<br>（PCローカル確認時は generate_tracks.py を実行）"
-          : "該当する曲がありません";
+          : activeFilter === "お気に入り"
+            ? "お気に入りの曲はまだありません"
+            : "このジャンルにはまだ曲が登録されていません";
         playlistEl.innerHTML = `<div class="empty-msg">${msg}</div>`;
         return;
       }
