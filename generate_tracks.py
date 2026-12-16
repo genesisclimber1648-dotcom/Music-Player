@@ -23,8 +23,11 @@ IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp"]
 
 
 def natural_sort_key(path: Path):
-    parts = re.split(r"(\d+)", str(path).lower())
-    return [int(p) if p.isdigit() else p for p in parts]
+    # 曲名の先頭の The だけを並べ替え時に除外。ファイル名では空白の代わりに _ も使う。
+    title = re.sub(r"^the[\s_]+", "", path.stem, flags=re.IGNORECASE)
+    sort_path = path.with_name(title + path.suffix) if title else path
+    parts = re.split(r"(\d+)", str(sort_path).lower())
+    return [int(p) if p.isdigit() else p for p in parts], str(path)
 
 
 def find_cover(stem: str) -> str:
