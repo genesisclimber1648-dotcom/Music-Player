@@ -4,7 +4,7 @@ media/ フォルダ内の MP4（および M4A / MP3）を自動スキャンし�
 同じファイル名のジャケット画像（images/）と歌詞（lyrics/）を紐づけて
 tracks.js を自動生成するスクリプトです。
 
-・media/直下に置いた曲 → ジャンルは「その他」
+・genres.json で複数ジャンルを設定可能。未分類曲は「その他」
 ・media/ジャンル名/ に置いた曲 → フォルダ名がそのままジャンル名になります
 """
 
@@ -56,6 +56,15 @@ def read_lyrics(stem: str) -> str:
 
 def main():
     tracks = []
+    config = Path("genres.json")
+    groups = json.loads(config.read_text(encoding="utf-8-sig")) if config.exists() else {}
+    memberships = {}
+    for name, paths in groups.items():
+        if not name.strip() or name in ("すべて", "お気に入り", "その他") or not isinstance(paths, list):
+            raise ValueError(f"genres.json のジャンル設定を確認してください（{name}）")
+        for path in paths:
+            memberships.setdefault(path, []).append(name)
+
     if MEDIA_DIR.exists():
         media_files = [
             p for p in MEDIA_DIR.rglob("*")
@@ -71,17 +80,18 @@ def main():
 
         for idx, file_path in enumerate(media_files, start=1):
             rel_from_media = file_path.relative_to(MEDIA_DIR)
+            labels = list(memberships.get(rel_from_media.as_posix(), []))
             if len(rel_from_media.parts) > 1:
-                genre = rel_from_media.parts[0]
-            else:
-                genre = "その他"
+                labels.append(rel_from_media.parts[0])
+            labels = list(dict.fromkeys(labels)) or ["その他"]
 
             stem = file_path.stem
             rel_posix = file_path.as_posix()
             tracks.append({
                 "id": f"track_{idx:04d}",
                 "title": stem,
-                "genre": genre,
+                "genres": labels,
+                "genre": " / ".join(labels),
                 "src": "./" + quote(rel_posix, safe="/"),
                 "cover": find_cover(stem),
                 "lyrics": read_lyrics(stem),
@@ -89,6 +99,7 @@ def main():
 
     js_content = (
         "// このファイルは generate_tracks.py（および GitHub Actions）により自動生成されます。\n"
+        f"window.GENRES = {json.dumps(list(groups), ensure_ascii=False)};\n"
         f"window.TRACKS = {json.dumps(tracks, ensure_ascii=False, indent=2)};\n"
     )
     OUTPUT_FILE.write_text(js_content, encoding="utf-8")

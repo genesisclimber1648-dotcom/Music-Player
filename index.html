@@ -828,8 +828,12 @@
       return track.src || track.id;
     }
 
+    function trackGenres(track) {
+      return track.genres?.length ? track.genres : [track.genre || "その他"];
+    }
+
     function buildFilters() {
-      const genres = [...new Set(trackList.map(t => t.genre).filter(Boolean))];
+      const genres = new Set([...(window.GENRES || []), ...trackList.flatMap(trackGenres)]);
       const items = ["すべて", "お気に入り", ...genres];
       filterBar.innerHTML = "";
 
@@ -851,7 +855,7 @@
       } else if (activeFilter === "お気に入り") {
         filteredTracks = trackList.filter(t => favorites.has(getTrackKey(t)));
       } else {
-        filteredTracks = trackList.filter(t => t.genre === activeFilter);
+        filteredTracks = trackList.filter(t => trackGenres(t).includes(activeFilter));
       }
       buildFilters();
       renderPlaylist();
