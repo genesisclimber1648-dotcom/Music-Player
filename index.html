@@ -418,19 +418,22 @@
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 20px 22px 48px;
+      padding: 16px 6px;
+      min-height: 0;
     }
 
     .sheet-navigation {
       display: grid;
-      grid-template-columns: 44px minmax(0, 220px) 44px;
+      grid-template-columns: 48px minmax(0, 460px) 48px;
       justify-content: center;
       align-items: center;
-      gap: clamp(8px, 3vw, 18px);
+      gap: 6px;
       margin: 0 auto 18px;
     }
 
     .sheet-navigation .ctrl-btn {
+      width: 48px;
+      height: 48px;
       background: var(--surface);
       border: 1px solid var(--border);
     }
@@ -440,6 +443,7 @@
     }
 
     .sheet-cover-wrap {
+      container-type: inline-size;
       position: relative;
       width: 100%;
       aspect-ratio: 1;
@@ -505,21 +509,6 @@
       text-align: center;
       font-size: 12px;
       color: var(--text-sub);
-      margin-bottom: 24px;
-    }
-
-    .lyrics-sheet.has-lyrics .sheet-body {
-      padding: 16px 6px;
-      overflow: hidden;
-    }
-
-    .lyrics-sheet.has-lyrics .sheet-navigation {
-      max-width: calc(100dvh - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom) + 100px);
-      grid-template-columns: 44px minmax(0, 460px) 44px;
-      gap: 6px;
-    }
-
-    .lyrics-sheet.has-lyrics .sheet-track-genre {
       margin-bottom: 0;
     }
 
@@ -529,18 +518,40 @@
       overflow-y: auto;
       overscroll-behavior-y: contain;
       touch-action: pan-y pinch-zoom;
-      padding: 20px 10px;
+      padding: 18px 2.5%;
+      -webkit-text-size-adjust: 100%;
+      text-wrap: balance;
       background: rgba(6, 8, 16, 0.62);
       text-shadow: 0 1px 4px #000;
       scrollbar-color: rgba(255, 255, 255, 0.6) transparent;
       scrollbar-width: thin;
       white-space: pre-wrap;
       line-height: 1.9;
-      font-size: clamp(15px, 3.8vw, 18px);
+      font-size: 15px;
+      font-size: clamp(13px, 4.95cqw, 21px);
       font-weight: 600;
       color: #fff;
       text-align: center;
       word-break: break-word;
+    }
+
+    @container (max-width: 270px) {
+      .lyrics-text {
+        padding-inline: 1.5%;
+        letter-spacing: -0.025em;
+      }
+    }
+
+    .sheet-navigation svg {
+      width: 24px;
+      height: 24px;
+      flex: none;
+    }
+
+    .sheet-header .pill-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      font-size: 14px;
     }
 
     .lyrics-empty {
@@ -548,6 +559,100 @@
       color: var(--text-sub);
       font-size: 13px;
       padding-top: 12px;
+    }
+    /* 横向きのスマホでは画面の高さをジャケットに使い、操作部は右に固定。 */
+    @media (orientation: landscape) and (max-height: 600px) {
+      .lyrics-sheet {
+        --edge: clamp(6px, 2dvh, 12px);
+        --side: clamp(8px, 1.6vw, 20px);
+        --gap: clamp(8px, 2vw, 24px);
+        height: 100dvh;
+        max-width: 1200px;
+        padding: calc(env(safe-area-inset-top) + var(--edge))
+                 max(env(safe-area-inset-right), var(--side))
+                 calc(env(safe-area-inset-bottom) + var(--edge))
+                 max(env(safe-area-inset-left), var(--side));
+        grid-template-columns: min(46%, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2 * var(--edge))) repeat(2, minmax(0, 1fr));
+        grid-template-rows: 44px minmax(0, 1fr) clamp(56px, 29dvh, 128px);
+        gap: var(--edge) var(--gap);
+        -webkit-text-size-adjust: 100%;
+      }
+
+      .lyrics-sheet.open { display: grid; }
+      .sheet-body, .sheet-navigation:not(.sheet-modes) { display: contents; }
+      .sheet-track-genre, .lyrics-empty { display: none; }
+
+      .sheet-cover-wrap {
+        grid-area: 1 / 1 / 4 / 2;
+        align-self: center;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .sheet-header {
+        grid-area: 1 / 2 / 2 / 4;
+        border: none;
+        padding: 0;
+      }
+
+      .sheet-navigation.sheet-modes {
+        grid-area: 2 / 2 / 3 / 4;
+        --mode-size: clamp(48px, 7vw, 72px);
+        grid-template-columns: var(--mode-size) minmax(0, 1fr) var(--mode-size);
+        margin: 0;
+        gap: clamp(4px, 1vw, 12px);
+        align-items: center;
+      }
+
+      .sheet-modes .ctrl-btn {
+        width: var(--mode-size);
+        height: var(--mode-size);
+        border-radius: 28%;
+      }
+
+      .sheet-track-title {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: 180px;
+        border-radius: 16px;
+        background: #1b2b47;
+        border: 1px solid #365781;
+        font-size: clamp(16px, min(2.6vw, 5.8dvh), 28px);
+        line-height: 1.25;
+        text-wrap: balance;
+        overflow: hidden;
+      }
+
+      .sheet-track-title::before {
+        display: block;
+        margin: 0 0 5px;
+        color: #92bdff;
+        font-size: clamp(22px, 8dvh, 40px);
+        line-height: 1;
+      }
+
+      .sheet-track-title:active { background: var(--accent); color: white; }
+      .sheet-track-title:active::before { color: white; }
+
+      #sheet-prev-btn { grid-area: 3 / 2; }
+      #sheet-next-btn { grid-area: 3 / 3; }
+      #sheet-prev-btn, #sheet-next-btn {
+        width: 100%;
+        height: 100%;
+        border-radius: 16px;
+      }
+
+      .sheet-navigation:not(.sheet-modes) svg {
+        width: clamp(32px, 11dvh, 54px);
+        height: clamp(32px, 11dvh, 54px);
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 300px) {
+      .sheet-track-title::before { display: inline; font-size: 16px; margin-right: 5px; }
+      .sheet-track-title { font-size: 15px; }
     }
   </style>
 </head>
@@ -604,19 +709,19 @@
     </div>
     <div class="sheet-body">
       <div class="sheet-navigation">
-        <button id="sheet-prev-btn" class="ctrl-btn" aria-label="前の曲を再生">⏮</button>
+        <button id="sheet-prev-btn" class="ctrl-btn" aria-label="前の曲を再生"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h3v16H4zM20 4v16L8 12z"/></svg></button>
         <div class="sheet-cover-wrap">
           <img id="sheet-cover-img" alt="cover">
           <span id="sheet-cover-placeholder" class="sheet-cover-placeholder">🎵</span>
           <div id="lyrics-text" class="lyrics-text" tabindex="0" role="region" aria-label="歌詞" hidden></div>
         </div>
-        <button id="sheet-next-btn" class="ctrl-btn" aria-label="次の曲を再生">⏭</button>
+        <button id="sheet-next-btn" class="ctrl-btn" aria-label="次の曲を再生"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17 4h3v16h-3zM4 4v16l12-8z"/></svg></button>
       </div>
       <div class="sheet-navigation sheet-modes">
-        <button id="sheet-shuffle-btn" class="ctrl-btn sub" aria-label="シャッフル">🔀</button>
+        <button id="sheet-shuffle-btn" class="ctrl-btn sub" aria-label="シャッフル"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.7 0 3-1.5 4-3m4-6c1-1.5 2.3-3 4-3h3m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button id="sheet-title" class="sheet-track-title">曲を選択してください</button>
         <button id="sheet-repeat-btn" class="ctrl-btn sub" aria-label="リピート">
-          🔁<span class="repeat-badge">1</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11V9a3 3 0 0 1 3-3h14m-3-3 3 3-3 3m4 4v2a3 3 0 0 1-3 3H4m3-3-3 3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="repeat-badge">1</span>
         </button>
       </div>
       <div id="sheet-genre" class="sheet-track-genre">-</div>
@@ -853,7 +958,6 @@
       }
 
       const lyrics = (track.lyrics || "").trim();
-      lyricsSheet.classList.toggle("has-lyrics", Boolean(lyrics));
       lyricsEmptyEl.hidden = Boolean(lyrics);
       lyricsTextEl.hidden = !lyrics;
       lyricsTextEl.textContent = lyrics;
