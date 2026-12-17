@@ -849,7 +849,7 @@
       <button id="genre-cancel" type="button">キャンセル</button>
     </div>
     <div id="song-upload" hidden>
-      <div class="editor-note">「新曲」に自動登録します。ジャンルは後から編集できます。</div>
+      <div class="editor-note">「新曲」に登録します。歌詞がある曲は「ボーカル」にも入ります。</div>
       <div id="queued-songs"></div>
       <label>MP3音源<input id="audio-file" type="file" accept=".mp3,audio/mpeg"></label>
       <label>曲名<input id="audio-name" maxlength="120" placeholder="ファイル名から自動入力"></label>
@@ -878,12 +878,43 @@
       </label>
       <div class="editor-note">トークンは保存せず、今回のGitHubへの送信だけに使います。</div>
     </div>
+    <button data-edit type="button" id="genre-share">全端末に共有する（GitHub）</button>
     <div id="genre-status" role="status"></div>
     <button id="genre-save" type="button">変更内容を確認</button>
   </dialog>
   <script src="./tracks.js"></script>
   <script>
     const trackList = Array.isArray(window.TRACKS) ? window.TRACKS : [];
+    // 歌詞付きの曲には手動の分類に加えてボーカルを常に表示する。
+    const hasLyrics = track => Boolean(track.lyrics?.trim());
+    const songPath = track => decodeURIComponent(track.src.slice("./media/".length));
+    const genreKey = "Music-Player/genre-edits-v1";
+    const publicNames = [...(window.GENRES || [])];
+    const publicLabels = new Map(trackList.map(t => [t, trackGenres(t).filter(g => g !== "その他")]));
+    let localEdits = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(genreKey) || "[]");
+      if (Array.isArray(saved) && saved.every(e => typeof e?.name === "string" &&
+          Array.isArray(e.add) && Array.isArray(e.remove))) localEdits = saved;
+    } catch {}
+    function applyGenres(edits) {
+      window.GENRES = [...new Set([...publicNames, ...edits.map(e => e.name)])];
+      for (const track of trackList) {
+        const key = songPath(track);
+        const labels = new Set(publicLabels.get(track));
+        for (const edit of edits) {
+          if (edit.remove.includes(key)) labels.delete(edit.name);
+          if (edit.add.includes(key)) labels.add(edit.name);
+        }
+        if (hasLyrics(track)) labels.add("ボーカル");
+        track.genres = labels.size ? [...labels] : ["その他"];
+        track.genre = track.genres.join(" / ");
+      }
+    }
+    const reserved = ["すべて", "お気に入り", "その他"];
+    applyGenres([]);
+    const sharedGenres = genreMap();
+    if (localEdits.length) applyGenres(localEdits);
     const player = document.getElementById("media-player");
     const videoStage = document.getElementById("video-stage");
     const videoToggleBtn = document.getElementById("video-toggle-btn");
@@ -1386,7 +1417,7 @@
     const genreStatus = document.getElementById("genre-status");
     const genreCount = document.getElementById("genre-count");
     const editButton = document.getElementById("genre-edit");
-    const reserved = ["すべて", "お気に入り", "その他"];
+
     let draft = null;
 
     function editorMessage(message, error = false) {
@@ -1416,6 +1447,7 @@
         const key = songPath(track);
         box.type = "checkbox";
         box.checked = selected.has(key);
+        box.disabled = genreSelect.value === "ボーカル" && hasLyrics(track);
         box.addEventListener("change", () => {
           if (box.checked) selected.add(key);
           else selected.delete(key);
@@ -1430,7 +1462,7 @@
           row.appendChild(img);
         }
         const title = document.createElement("span");
-        title.textContent = track.title.replaceAll("_", " ");
+        title.textContent = track.title.replaceAll("_", " ") + (box.disabled ? "（歌詞あり・自動）" : "");
         row.appendChild(title);
         genreSongs.appendChild(row);
       }
@@ -1479,10 +1511,10 @@
     let adding = false;
     let pendingSongs = [];
     let baseline, changes, publishing = false, published = false;
-    const songPath = track => decodeURIComponent(track.src.slice("./media/".length));
 
-    function initializeDraft() {
-      draft = new Map((window.GENRES || []).map(name => [name, new Set()]));
+
+    function genreMap() {
+      const draft = new Map((window.GENRES || []).map(name => [name, new Set()]));
       for (const track of trackList) {
         for (const name of trackGenres(track)) {
           if (reserved.includes(name)) continue;
@@ -1490,7 +1522,12 @@
           draft.get(name).add(songPath(track));
         }
       }
-      baseline = new Map([...draft].map(([name, paths]) => [name, new Set(paths)]));
+      return draft;
+    }
+
+    function initializeDraft() {
+      draft = genreMap();
+      baseline = genreMap();
       selectGenre(draft.has(activeFilter) ? activeFilter : draft.keys().next().value);
     }
 
@@ -1564,10 +1601,10 @@
       } finally { setBusy(false); }
     });
 
-    function getChanges() {
+    function getChanges(base = baseline) {
       const result = [];
       for (const [name, paths] of draft) {
-        const original = baseline.get(name);
+        const original = base.get(name);
         const add = [...paths].filter(path => !original?.has(path));
         const remove = [...(original || [])].filter(path => !paths.has(path));
         if (!original || add.length || remove.length) result.push({name, add, remove, create: !original});
@@ -1654,7 +1691,7 @@
       for (const node of editor.querySelectorAll("[data-edit]")) node.hidden = review;
       publishPanel.hidden = !review;
       cancelButton.textContent = review ? "戻る" : "キャンセル";
-      saveButton.textContent = review ? "保存して公開" : "変更内容を確認";
+      saveButton.textContent = review ? "保存して公開" : "このブラウザに保存";
       tokenField.value = "";
       editorMessage("");
       editor.scrollTop = 0;
@@ -1713,14 +1750,24 @@
     }
     cancelButton.addEventListener("click", cancelEdit);
     editor.addEventListener("cancel", e => { e.preventDefault(); cancelEdit(); });
-    saveButton.addEventListener("click", async () => {
+    function refreshGenres(next) {
+      localEdits = next;
+      applyGenres(next);
+      const current = trackList.find(t => getTrackKey(t) === currentTrackKey);
+      if (current) {
+        currentGenreEl.textContent = sheetGenreEl.textContent = current.genre;
+        updateMediaSession(current);
+      }
+      applyFilter();
+    }
+    field("genre-share").addEventListener("click", () => {
       if (publishing || !editor.open) return;
       if (publishPanel.hidden) {
         if (genreName.value.trim()) {
           editorMessage("入力中のジャンル名を「＋ 作成」で追加してください。", true);
           return;
         }
-        changes = getChanges();
+        changes = getChanges(sharedGenres);
         if (!changes.length) {
           editorMessage("まだ変更がありません。", true);
           return;
@@ -1733,6 +1780,19 @@
         }
         field("change-summary").textContent = summary.join("\n");
         setReview(true);
+        return;
+      }
+    });
+    saveButton.addEventListener("click", async () => {
+      if (publishing || !editor.open) return;
+      if (!adding && publishPanel.hidden) {
+        if (genreName.value.trim()) return editorMessage("「＋ 作成」でジャンルを追加してください。", true);
+        const next = getChanges(sharedGenres);
+        try { localStorage.setItem(genreKey, JSON.stringify(next)); }
+        catch { return editorMessage("ブラウザに保存できません。空き容量や設定を確認してください。", true); }
+        refreshGenres(next);
+        resetDraft();
+        editor.close();
         return;
       }
       setBusy(true);
@@ -1751,6 +1811,21 @@
         }
         await publish(token, songs);
         published = true;
+        if (!adding) {
+          try { localStorage.removeItem(genreKey); } catch {}
+          for (const [name, paths] of draft) {
+            if (!publicNames.includes(name)) publicNames.push(name);
+            for (const track of trackList) {
+              const labels = new Set(publicLabels.get(track));
+              if (paths.has(songPath(track))) labels.add(name);
+              else labels.delete(name);
+              publicLabels.set(track, [...labels]);
+            }
+          }
+          sharedGenres.clear();
+          for (const [name, paths] of draft) sharedGenres.set(name, new Set(paths));
+          refreshGenres([]);
+        }
         resetDraft();
         upload.hidden = publishPanel.hidden = saveButton.hidden = true;
         cancelButton.textContent = "閉じる";
