@@ -1705,6 +1705,67 @@
         saveButton.disabled = cancelButton.disabled = tokenField.disabled = false;
       }
     });
+    // 再生状態にかかわらず、プレイヤーが前面にある間だけ画面を維持する。
+    (() => {
+      if (!navigator.wakeLock?.request) return;
+
+      let lock = null;
+      let pending = false;
+      let retryOnReturn = false;
+      let pageHidden = false;
+      const visible = () => !pageHidden && document.visibilityState === "visible";
+
+      async function keepScreenOn() {
+        if (!visible() || pending || (lock && !lock.released)) return;
+        pending = true;
+        try {
+          const acquired = await navigator.wakeLock.request("screen");
+          if (!visible()) {
+            acquired.release().catch(() => {});
+            return;
+          }
+          lock = acquired;
+          acquired.addEventListener("release", () => {
+            if (lock === acquired) lock = null;
+          }, { once: true });
+        } catch {
+          // 省電力設定などで拒否された場合、次の操作か画面復帰時に再試行する。
+        } finally {
+          pending = false;
+          if (retryOnReturn) {
+            retryOnReturn = false;
+            keepScreenOn();
+          }
+        }
+      }
+
+      function syncScreenLock() {
+        if (visible()) {
+          keepScreenOn();
+          return;
+        }
+        if (pending) retryOnReturn = true;
+        if (lock) {
+          const previous = lock;
+          lock = null;
+          previous.release().catch(() => {});
+        }
+      }
+
+      document.addEventListener("visibilitychange", syncScreenLock);
+      window.addEventListener("pagehide", () => {
+        pageHidden = true;
+        syncScreenLock();
+      });
+      window.addEventListener("pageshow", () => {
+        pageHidden = false;
+        syncScreenLock();
+      });
+      window.addEventListener("focus", keepScreenOn);
+      document.addEventListener("click", keepScreenOn, true);
+      document.addEventListener("keydown", keepScreenOn, true);
+      keepScreenOn();
+    })();
   </script>
 </body>
 </html>
