@@ -669,89 +669,85 @@
       .sheet-track-title::before { display: inline; font-size: 16px; margin-right: 5px; }
       .sheet-track-title { font-size: 15px; }
     }
-    #genre-edit, #genre-editor { display: none; }
-    @media (orientation: portrait) {
-      #genre-edit {
-        display: block;
-        flex: none;
-        margin: 8px 16px 0;
-        min-height: 44px;
-        background: var(--accent-glow);
-        color: #bfdaff;
-        font-size: 14px;
-        border: 1px solid #365781;
-        border-radius: 12px;
-        cursor: pointer;
-      }
-      #genre-editor[open] {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        background: var(--bg);
-        color: var(--text);
-        color-scheme: dark;
-        width: min(100%, 600px);
-        height: 100dvh;
-        max-height: none;
-        max-width: none;
-        padding: calc(16px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
-        border: 0;
-        overflow: hidden;
-      }
-      #genre-editor::backdrop { background: #090910; }
-      #genre-editor h2 { margin: 0; font-size: 19px; }
-      #genre-editor .editor-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      #genre-editor button, #genre-editor select, #genre-editor input:not([type=checkbox]) {
-        min-width: 0;
-        min-height: 44px;
-        font-size: 16px;
-        background: var(--surface);
-        color: var(--text);
-        padding: 9px 12px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-      }
-      #genre-editor button { cursor: pointer; flex: none; }
-      #genre-editor .editor-row input, #genre-editor select { flex: 1; }
-      #genre-editor #genre-save { background: #316acf; border: 0; font-weight: bold; }
-      #genre-editor #genre-add { color: #a9caff; }
-      #genre-songs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-      #genre-songs label {
-        display: flex;
-        min-height: 54px;
-        align-items: center;
-        gap: 12px;
-        padding: 6px 8px;
-        border-bottom: 1px solid var(--border);
-        font-size: 14px;
-        overflow-wrap: anywhere;
-        cursor: pointer;
-      }
-      #genre-songs label:has(:checked) { background: var(--accent-glow); }
-      #genre-songs input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
-      #genre-songs img { width: 38px; height: 38px; border-radius: 6px; }
-      #genre-editor .editor-note { color: #b2b7c8; font-size: 13px; }
-      #genre-status { font-size: 14px; color: #a9caff; }
-      #genre-status.error { color: #ff9f9f; }
+    #genre-edit[hidden], #genre-editor { display: none; }
+    #genre-edit {
+      display: block;
+      flex: none;
+      margin: 8px 16px 0;
+      min-height: 44px;
+      background: var(--accent-glow);
+      color: #bfdaff;
+      font-size: 14px;
+      border: 1px solid #365781;
+      border-radius: 12px;
+      cursor: pointer;
     }
-    @media (orientation: portrait) {
-      #genre-editor[open] { overflow-y: auto; gap: 10px; }
-      #genre-editor > * { flex-shrink: 0; }
-      #genre-editor #genre-songs { min-height: 130px; flex: 1 0 130px; }
-      #genre-editor summary { cursor: pointer; padding: 12px 2px; color: #b9d4ff; font-weight: 600; }
-      #genre-editor details { border-block: 1px solid var(--border); }
-      #genre-editor details label { display: block; font-size: 14px; margin-bottom: 10px; }
-      #genre-editor details input { width: 100%; margin-top: 4px; }
-      #genre-editor #genre-status:empty { display: none; }
-      #genre-editor button:disabled { opacity: .55; }
-      #genre-editor a { color: #bdd8ff; }
-      #genre-editor [hidden] { display: none; }
+    #genre-editor[open] {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg);
+      color: var(--text);
+      color-scheme: dark;
+      width: min(100%, 600px);
+      height: 100dvh;
+      max-height: none;
+      max-width: none;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+      border: 0;
+      overflow: hidden;
     }
+    #genre-editor::backdrop { background: #090910; }
+    #genre-editor h2 { margin: 0; font-size: 19px; }
+    #genre-editor .editor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #genre-editor button, #genre-editor select, #genre-editor input:not([type=checkbox]) {
+      min-width: 0;
+      min-height: 44px;
+      font-size: 16px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    #genre-editor button { cursor: pointer; flex: none; }
+    #genre-editor .editor-row input, #genre-editor select { flex: 1; }
+    #genre-editor #genre-save { background: #316acf; border: 0; font-weight: bold; }
+    #genre-editor #genre-add { color: #a9caff; }
+    #genre-songs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    #genre-songs label {
+      display: flex;
+      min-height: 54px;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    #genre-songs label:has(:checked) { background: var(--accent-glow); }
+    #genre-songs input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+    #genre-songs img { width: 38px; height: 38px; border-radius: 6px; }
+    #genre-editor .editor-note { color: #b2b7c8; font-size: 13px; }
+    #genre-status { font-size: 14px; color: #a9caff; }
+    #genre-status.error { color: #ff9f9f; }
+    #genre-editor[open] { overflow-y: auto; gap: 10px; }
+    #genre-editor > * { flex-shrink: 0; }
+    #genre-editor #genre-songs { min-height: 130px; flex: 1 0 130px; }
+    #genre-editor summary { cursor: pointer; padding: 12px 2px; color: #b9d4ff; font-weight: 600; }
+    #genre-editor details { border-block: 1px solid var(--border); }
+    #genre-editor details label { display: block; font-size: 14px; margin-bottom: 10px; }
+    #genre-editor details input { width: 100%; margin-top: 4px; }
+    #genre-editor #genre-status:empty { display: none; }
+    #genre-editor button:disabled { opacity: .55; }
+    #genre-editor a { color: #bdd8ff; }
+    #genre-editor [hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -796,7 +792,7 @@
       </div>
     </section>
 
-    <button type="button" id="genre-edit">ジャンル編集・MP3追加</button>
+    <button type="button" id="genre-edit" hidden>ジャンル編集・MP3追加</button>
     <nav id="filter-bar" class="filter-bar"></nav>
     <main id="playlist" class="playlist"></main>
   </div>
@@ -1367,7 +1363,12 @@
     const genreSongs = document.getElementById("genre-songs");
     const genreStatus = document.getElementById("genre-status");
     const genreCount = document.getElementById("genre-count");
-    const portrait = window.matchMedia("(orientation: portrait)");
+    // スマホだけ横向きで管理操作を隠す。iPad はデスクトップ表示でも両方向で利用可能。
+    const phoneLayout = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent)
+      || navigator.userAgentData?.mobile === true;
+    const editorLayout = window.matchMedia(phoneLayout ? "(orientation: portrait)" : "all");
+    const editButton = document.getElementById("genre-edit");
+    editButton.hidden = !editorLayout.matches;
     const reserved = ["すべて", "お気に入り", "その他"];
     let draft = null;
 
@@ -1627,8 +1628,8 @@
       genreSongs.replaceChildren();
     }
 
-    field("genre-edit").addEventListener("click", () => {
-      if (!portrait.matches || publishing) return;
+    editButton.addEventListener("click", () => {
+      if (!editorLayout.matches || publishing) return;
       if (published) {
         location.reload();
         return;
@@ -1653,14 +1654,15 @@
     }
     cancelButton.addEventListener("click", cancelEdit);
     editor.addEventListener("cancel", e => { e.preventDefault(); cancelEdit(); });
-    portrait.addEventListener("change", () => {
-      if (!portrait.matches && editor.open) {
+    editorLayout.addEventListener("change", () => {
+      editButton.hidden = !editorLayout.matches;
+      if (!editorLayout.matches && editor.open) {
         tokenField.value = "";
         editor.close();
       }
     });
     saveButton.addEventListener("click", async () => {
-      if (publishing || !portrait.matches || !editor.open) return;
+      if (publishing || !editorLayout.matches || !editor.open) return;
       if (publishPanel.hidden) {
         if (genreName.value.trim() || audio.files.length || artwork.files.length || words.files.length) {
           editorMessage("入力中のジャンルや新曲を先に追加してください。", true);
@@ -1696,7 +1698,7 @@
         resetDraft();
         publishPanel.hidden = saveButton.hidden = true;
         cancelButton.textContent = "閉じる";
-        field("genre-edit").textContent = "GitHub保存済み・公開後に再読み込み";
+        editButton.textContent = "GitHub保存済み・公開後に再読み込み";
         editorMessage("GitHubに保存しました。公開処理が終わったら各端末でページを再読み込みしてください。");
       } catch (error) {
         editorMessage(error instanceof TypeError ? "通信が中断されました。再送する前にGitHubの保存状況を確認してください。" : error.message, true);
