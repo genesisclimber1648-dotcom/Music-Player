@@ -669,6 +669,89 @@
       .sheet-track-title::before { display: inline; font-size: 16px; margin-right: 5px; }
       .sheet-track-title { font-size: 15px; }
     }
+    #genre-edit, #genre-editor { display: none; }
+    @media (orientation: portrait) {
+      #genre-edit {
+        display: block;
+        flex: none;
+        margin: 8px 16px 0;
+        min-height: 44px;
+        background: var(--accent-glow);
+        color: #bfdaff;
+        font-size: 14px;
+        border: 1px solid #365781;
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      #genre-editor[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: var(--bg);
+        color: var(--text);
+        color-scheme: dark;
+        width: min(100%, 600px);
+        height: 100dvh;
+        max-height: none;
+        max-width: none;
+        padding: calc(16px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+        border: 0;
+        overflow: hidden;
+      }
+      #genre-editor::backdrop { background: #090910; }
+      #genre-editor h2 { margin: 0; font-size: 19px; }
+      #genre-editor .editor-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      #genre-editor button, #genre-editor select, #genre-editor input:not([type=checkbox]) {
+        min-width: 0;
+        min-height: 44px;
+        font-size: 16px;
+        background: var(--surface);
+        color: var(--text);
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      #genre-editor button { cursor: pointer; flex: none; }
+      #genre-editor .editor-row input, #genre-editor select { flex: 1; }
+      #genre-editor #genre-save { background: #316acf; border: 0; font-weight: bold; }
+      #genre-editor #genre-add { color: #a9caff; }
+      #genre-songs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+      #genre-songs label {
+        display: flex;
+        min-height: 54px;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+      #genre-songs label:has(:checked) { background: var(--accent-glow); }
+      #genre-songs input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+      #genre-songs img { width: 38px; height: 38px; border-radius: 6px; }
+      #genre-editor .editor-note { color: #b2b7c8; font-size: 13px; }
+      #genre-status { font-size: 14px; color: #a9caff; }
+      #genre-status.error { color: #ff9f9f; }
+    }
+    @media (orientation: portrait) {
+      #genre-editor[open] { overflow-y: auto; gap: 10px; }
+      #genre-editor > * { flex-shrink: 0; }
+      #genre-editor #genre-songs { min-height: 130px; flex: 1 0 130px; }
+      #genre-editor summary { cursor: pointer; padding: 12px 2px; color: #b9d4ff; font-weight: 600; }
+      #genre-editor details { border-block: 1px solid var(--border); }
+      #genre-editor details label { display: block; font-size: 14px; margin-bottom: 10px; }
+      #genre-editor details input { width: 100%; margin-top: 4px; }
+      #genre-editor #genre-status:empty { display: none; }
+      #genre-editor button:disabled { opacity: .55; }
+      #genre-editor a { color: #bdd8ff; }
+      #genre-editor [hidden] { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -713,6 +796,7 @@
       </div>
     </section>
 
+    <button type="button" id="genre-edit">ジャンル編集・MP3追加</button>
     <nav id="filter-bar" class="filter-bar"></nav>
     <main id="playlist" class="playlist"></main>
   </div>
@@ -745,6 +829,44 @@
     </div>
   </div>
 
+  <dialog id="genre-editor" aria-labelledby="genre-heading">
+    <div class="editor-row">
+      <h2 id="genre-heading">ジャンル編集</h2>
+      <button id="genre-cancel" type="button">キャンセル</button>
+    </div>
+    <details data-edit id="song-upload">
+      <summary>＋ 新しいMP3を追加</summary>
+      <label>MP3音源<input id="audio-file" type="file" accept=".mp3,audio/mpeg"></label>
+      <label>曲名<input id="audio-name" maxlength="120" placeholder="ファイル名から自動入力"></label>
+      <label>ジャケット（JPG・任意）<input id="art-file" type="file" accept=".jpg,.jpeg,image/jpeg"></label>
+      <label>歌詞（UTF-8のTXT・任意）<input id="text-file" type="file" accept=".txt,text/plain"></label>
+      <div class="editor-note">追加後、登録したいジャンルごとに新曲をチェックしてください。未選択なら「その他」になります。</div>
+      <button type="button" id="stage-song">登録候補に追加</button>
+    </details>
+    <form data-edit class="editor-row" id="genre-create">
+      <input id="genre-name" maxlength="30" placeholder="新しいジャンル名" aria-label="新しいジャンル名" autocomplete="off">
+      <button id="genre-add" type="submit">＋ 作成</button>
+    </form>
+    <div data-edit class="editor-row">
+      <select id="genre-select" aria-label="編集するジャンル"></select>
+      <span id="genre-count"></span>
+    </div>
+    <input data-edit type="search" id="genre-search" aria-label="曲名で検索" placeholder="曲名で検索">
+    <div data-edit id="genre-songs"></div>
+    <div data-edit class="editor-note">チェックを外すと、このジャンルからだけ曲が外れます。</div>
+    <div id="publish-panel" hidden>
+      <h2>GitHubに保存</h2>
+      <p id="change-summary" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+      <p>変更内容と追加ファイルは一般公開されます。公開できる素材だけを選んでください。</p>
+      <p class="editor-note"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHubでトークンを作成</a>し、Music-Player だけに Contents の Read and write を設定してください。</p>
+      <label>GitHubのFine-grained token
+        <input type="password" autocomplete="off" id="editor-token" autocapitalize="none" spellcheck="false" style="width:100%;margin:8px 0 18px">
+      </label>
+      <div class="editor-note">トークンは保存せず、今回のGitHubへの送信だけに使います。</div>
+    </div>
+    <div id="genre-status" role="status"></div>
+    <button id="genre-save" type="button">変更内容を確認</button>
+  </dialog>
   <script src="./tracks.js"></script>
   <script>
     const trackList = Array.isArray(window.TRACKS) ? window.TRACKS : [];
@@ -1238,6 +1360,351 @@
     } else {
       applyFilter();
     }
+    const editor = document.getElementById("genre-editor");
+    const genreSelect = document.getElementById("genre-select");
+    const genreSearch = document.getElementById("genre-search");
+    const genreName = document.getElementById("genre-name");
+    const genreSongs = document.getElementById("genre-songs");
+    const genreStatus = document.getElementById("genre-status");
+    const genreCount = document.getElementById("genre-count");
+    const portrait = window.matchMedia("(orientation: portrait)");
+    const reserved = ["すべて", "お気に入り", "その他"];
+    let draft = null;
+
+    function editorMessage(message, error = false) {
+      genreStatus.textContent = message;
+      genreStatus.classList.toggle("error", error);
+    }
+
+    function normalizeName(text) {
+      return text.normalize("NFKC").trim().toLowerCase();
+    }
+
+    function renderGenreSongs() {
+      const selected = draft.get(genreSelect.value);
+      genreSongs.replaceChildren();
+      if (!selected) {
+        genreCount.textContent = "";
+        editorMessage("ジャンルを作成してください");
+        return;
+      }
+      genreCount.textContent = selected.size + " 曲";
+      const query = normalizeName(genreSearch.value).replaceAll("_", " ");
+      const matches = [...pendingSongs, ...trackList].filter(t => normalizeName(t.title).replaceAll("_", " ").includes(query));
+      editorMessage(matches.length ? "登録する曲にチェックを付けてください" : "該当する曲がありません");
+      for (const track of matches) {
+        const row = document.createElement("label");
+        const box = document.createElement("input");
+        const key = songPath(track);
+        box.type = "checkbox";
+        box.checked = selected.has(key);
+        box.addEventListener("change", () => {
+          if (box.checked) selected.add(key);
+          else selected.delete(key);
+          genreCount.textContent = selected.size + " 曲";
+        });
+        row.appendChild(box);
+        if (track.cover) {
+          const img = document.createElement("img");
+          img.alt = "";
+          img.loading = "lazy";
+          img.src = track.cover;
+          row.appendChild(img);
+        }
+        const title = document.createElement("span");
+        title.textContent = (track.files ? "［新曲］" : "") + track.title.replaceAll("_", " ");
+        row.appendChild(title);
+        if (track.files) {
+          const undo = document.createElement("button");
+          undo.type = "button";
+          undo.textContent = "取下げ";
+          undo.style.marginLeft = "auto";
+          undo.addEventListener("click", e => {
+            e.preventDefault();
+            if (!confirm(track.title + " のアップロードを取り消しますか？")) return;
+            pendingSongs = pendingSongs.filter(t => t !== track);
+            for (const paths of draft.values()) paths.delete(key);
+            renderGenreSongs();
+          });
+          row.appendChild(undo);
+        }
+        genreSongs.appendChild(row);
+      }
+      genreSongs.scrollTop = 0;
+    }
+
+    function selectGenre(name) {
+      genreSelect.replaceChildren();
+      for (const genre of draft.keys()) genreSelect.add(new Option(genre, genre));
+      genreSelect.value = name;
+      genreSearch.value = "";
+      renderGenreSongs();
+    }
+
+    document.getElementById("genre-create").addEventListener("submit", e => {
+      e.preventDefault();
+      const name = genreName.value.trim().normalize("NFC");
+      if (!name || [...reserved, ...draft.keys()].some(n => normalizeName(n) === normalizeName(name))) {
+        editorMessage("空欄や既存の名前は使えません。別の名前を入力してください。", true);
+        return;
+      }
+      draft.set(name, new Set());
+      genreName.value = "";
+      genreName.blur();
+      selectGenre(name);
+    });
+    genreSearch.addEventListener("input", renderGenreSongs);
+    genreSelect.addEventListener("change", () => {
+      genreSearch.value = "";
+      renderGenreSongs();
+    });
+
+    const field = id => document.getElementById(id);
+    const publishPanel = field("publish-panel");
+    const saveButton = field("genre-save");
+    const cancelButton = field("genre-cancel");
+    const tokenField = field("editor-token");
+    const upload = field("song-upload");
+    const audio = field("audio-file");
+    const songName = field("audio-name");
+    const artwork = field("art-file");
+    const words = field("text-file");
+    let pendingSongs = [];
+    let baseline, changes, publishing = false, published = false;
+    const songPath = track => decodeURIComponent(track.src.slice("./media/".length));
+
+    function initializeDraft() {
+      draft = new Map((window.GENRES || []).map(name => [name, new Set()]));
+      for (const track of trackList) {
+        for (const name of trackGenres(track)) {
+          if (reserved.includes(name)) continue;
+          if (!draft.has(name)) draft.set(name, new Set());
+          draft.get(name).add(songPath(track));
+        }
+      }
+      baseline = new Map([...draft].map(([name, paths]) => [name, new Set(paths)]));
+      selectGenre(draft.has(activeFilter) ? activeFilter : draft.keys().next().value);
+    }
+
+    function clearFiles() {
+      for (const input of [audio, songName, artwork, words]) input.value = "";
+      upload.open = false;
+    }
+    audio.addEventListener("change", () => {
+      songName.value = audio.files[0]?.name.replace(/\.mp3$/i, "") || "";
+    });
+
+    field("stage-song").addEventListener("click", async () => {
+      const mp3 = audio.files[0], jpg = artwork.files[0], txt = words.files[0];
+      const title = songName.value.trim().normalize("NFC");
+      const fail = message => editorMessage(message, true);
+      if (!mp3 || !/\.mp3$/i.test(mp3.name)) return fail("MP3ファイルを選択してください");
+      if (!title || /[\\/\u0000-\u001f]/.test(title) || /^\.+$/.test(title) ||
+          new TextEncoder().encode(title).length > 240) return fail("曲名を確認してください。 / と \\ は使えません。");
+      if (jpg && !/\.jpe?g$/i.test(jpg.name)) return fail("画像はJPG形式を選んでください");
+      if (txt && !/\.txt$/i.test(txt.name)) return fail("歌詞はTXT形式を選んでください");
+      if ([mp3, jpg, txt].some(f => f && (!f.size || f.size > 100 * 1024 * 1024))) return fail("空のファイルや100 MBを超えるファイルは追加できません");
+      const target = draft;
+      try {
+        const head = new Uint8Array(await mp3.slice(0, 3).arrayBuffer());
+        if (!(head[0] === 73 && head[1] === 68 && head[2] === 51) &&
+            !(head[0] === 255 && (head[1] & 230) === 226)) return fail("MP3の形式を確認してください");
+        if (jpg) {
+          const bytes = new Uint8Array(await jpg.slice(0, 3).arrayBuffer());
+          if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return fail("JPGの形式を確認してください");
+        }
+        if (txt) new TextDecoder("utf-8", {fatal:true}).decode(await txt.arrayBuffer());
+      } catch { return fail("ファイルを読み込めません。歌詞はUTF-8で保存してください。"); }
+      if (!draft || draft !== target || !editor.open || mp3 !== audio.files[0]) return;
+      if ([...pendingSongs, ...trackList].some(t => normalizeName(t.title) === normalizeName(title))) return fail("同じ曲名があるので、別の名前を指定してください");
+      const files = [["media/" + title + ".mp3", mp3]];
+      if (jpg) files.push(["images/" + title + ".jpg", jpg]);
+      if (txt) files.push(["lyrics/" + title + ".txt", txt]);
+      pendingSongs.unshift({title, src: "./media/" + encodeURIComponent(title + ".mp3"), files});
+      clearFiles();
+      genreSearch.value = "";
+      renderGenreSongs();
+      editorMessage("新曲を追加しました。登録するジャンルでチェックしてください。");
+    });
+
+    function getChanges() {
+      const result = [];
+      for (const [name, paths] of draft) {
+        const original = baseline.get(name);
+        const add = [...paths].filter(path => !original?.has(path));
+        const remove = [...(original || [])].filter(path => !paths.has(path));
+        if (!original || add.length || remove.length) result.push({name, add, remove, create: !original});
+      }
+      return result;
+    }
+
+    function mergeGroups(groups, edits) {
+      const result = new Map(Object.entries(groups));
+      for (const {name, add, remove, create} of edits) {
+        if (create ? [...result.keys()].some(n => normalizeName(n) === normalizeName(name)) : !result.has(name))
+          throw Error("ジャンルが別の端末で変更されました。再読み込みしてください。");
+        const paths = new Set(result.get(name));
+        for (const path of remove) paths.delete(path);
+        for (const path of add) paths.add(path);
+        result.set(name, [...paths]);
+      }
+      return Object.fromEntries(result);
+    }
+
+    function base64File(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(Error("ファイルの読み取りに失敗しました"));
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function publish(token) {
+      const api = "https://api.github.com/repos/genesisclimber1648-dotcom/Music-Player";
+      async function request(path, body, method = body ? "POST" : "GET") {
+        const response = await fetch(api + path, {
+          method, redirect: "error", cache: "no-store", credentials: "omit",
+          headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+                     ...(body ? {"Content-Type":"application/json"} : {}) },
+          body: body ? JSON.stringify(body) : undefined
+        });
+        if (!response.ok) {
+          if ([401,403,404].includes(response.status)) throw Error("トークンの期限と Music-Player の Contents 書き込み権限を確認してください");
+          if ([409,422].includes(response.status)) throw Error("更新が競合したか、登録内容に問題があります。GitHubを確認してください。");
+          throw Error("GitHubへの保存に失敗しました（" + response.status + "）");
+        }
+        return response.json();
+      }
+      editorMessage("GitHubの最新データを確認中…");
+      const head = await request("/git/ref/heads/main");
+      const parent = head.object.sha;
+      const current = await request("/git/commits/" + parent);
+      const tree = await request("/git/trees/" + current.tree.sha + "?recursive=1");
+      if (tree.truncated) throw Error("ファイル一覧が不完全なため保存を中止しました");
+      const config = tree.tree.find(item => item.path === "genres.json");
+      if (!config) throw Error("genres.json がありません");
+      const data = await request("/git/blobs/" + config.sha);
+      const groups = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data.content), c => c.charCodeAt(0))));
+      const entries = [];
+      if (changes.length) {
+        const updated = mergeGroups(groups, changes);
+        entries.push({path:"genres.json", mode:"100644", type:"blob", content:JSON.stringify(updated, null, 2) + "\n"});
+      }
+      for (const song of pendingSongs) {
+        if (tree.tree.some(item => /^(media|images|lyrics)\//i.test(item.path) &&
+            normalizeName(item.path.split("/").pop().replace(/\.[^.]+$/, "")) === normalizeName(song.title)))
+          throw Error("同名のファイルがあります。曲名を変更してください（" + song.title + "）");
+      }
+      for (const [path, file] of pendingSongs.flatMap(song => song.files)) {
+        editorMessage("送信中　" + path);
+        const blob = await request("/git/blobs", {encoding:"base64", content:await base64File(file)});
+        entries.push({path, mode:"100644", type:"blob", sha:blob.sha});
+      }
+      editorMessage("変更をまとめて保存中…");
+      const nextTree = await request("/git/trees", {base_tree:current.tree.sha, tree:entries});
+      if (nextTree.sha === current.tree.sha) return;
+      const commit = await request("/git/commits", {tree:nextTree.sha, parents:[parent], message:"Music Player からジャンルと楽曲を更新"});
+      await request("/git/refs/heads/main", {sha:commit.sha, force:false}, "PATCH");
+    }
+
+    function setReview(review) {
+      for (const node of editor.querySelectorAll("[data-edit]")) node.hidden = review;
+      publishPanel.hidden = !review;
+      cancelButton.textContent = review ? "戻る" : "キャンセル";
+      saveButton.textContent = review ? "保存して公開" : "変更内容を確認";
+      tokenField.value = "";
+      editorMessage("");
+      editor.scrollTop = 0;
+    }
+
+    function resetDraft() {
+      draft = null;
+      pendingSongs = [];
+      genreName.value = "";
+      clearFiles();
+      tokenField.value = "";
+      genreSongs.replaceChildren();
+    }
+
+    field("genre-edit").addEventListener("click", () => {
+      if (!portrait.matches || publishing) return;
+      if (published) {
+        location.reload();
+        return;
+      }
+      if (!draft) {
+        setReview(false);
+        initializeDraft();
+      }
+      editor.showModal();
+    });
+    function cancelEdit() {
+      if (publishing) return;
+      if (!published && !publishPanel.hidden) {
+        setReview(false);
+        renderGenreSongs();
+        return;
+      }
+      if (!published && (pendingSongs.length || getChanges().length || audio.files.length || genreName.value.trim()) &&
+          !confirm("保存していない変更を破棄しますか？")) return;
+      resetDraft();
+      editor.close();
+    }
+    cancelButton.addEventListener("click", cancelEdit);
+    editor.addEventListener("cancel", e => { e.preventDefault(); cancelEdit(); });
+    portrait.addEventListener("change", () => {
+      if (!portrait.matches && editor.open) {
+        tokenField.value = "";
+        editor.close();
+      }
+    });
+    saveButton.addEventListener("click", async () => {
+      if (publishing || !portrait.matches || !editor.open) return;
+      if (publishPanel.hidden) {
+        if (genreName.value.trim() || audio.files.length || artwork.files.length || words.files.length) {
+          editorMessage("入力中のジャンルや新曲を先に追加してください。", true);
+          return;
+        }
+        changes = getChanges();
+        if (!changes.length && !pendingSongs.length) {
+          editorMessage("まだ変更がありません。", true);
+          return;
+        }
+        const summary = [];
+        for (const song of pendingSongs) summary.push("新曲　" + song.files.map(([path]) => path).join("、"));
+        for (const edit of changes) {
+          summary.push((edit.create ? "新規ジャンル　" : "ジャンル　") + edit.name);
+          for (const name of edit.add) summary.push("＋ " + name);
+          for (const name of edit.remove) summary.push("− " + name);
+        }
+        field("change-summary").textContent = summary.join("\n");
+        setReview(true);
+        return;
+      }
+      const token = tokenField.value.trim();
+      tokenField.value = "";
+      if (!token.startsWith("github_pat_")) {
+        editorMessage("Fine-grained token を入力してください。", true);
+        return;
+      }
+      publishing = true;
+      saveButton.disabled = cancelButton.disabled = tokenField.disabled = true;
+      try {
+        await publish(token);
+        published = true;
+        resetDraft();
+        publishPanel.hidden = saveButton.hidden = true;
+        cancelButton.textContent = "閉じる";
+        field("genre-edit").textContent = "GitHub保存済み・公開後に再読み込み";
+        editorMessage("GitHubに保存しました。公開処理が終わったら各端末でページを再読み込みしてください。");
+      } catch (error) {
+        editorMessage(error instanceof TypeError ? "通信が中断されました。再送する前にGitHubの保存状況を確認してください。" : error.message, true);
+      } finally {
+        publishing = false;
+        saveButton.disabled = cancelButton.disabled = tokenField.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
