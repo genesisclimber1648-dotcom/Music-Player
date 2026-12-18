@@ -1,8 +1,16 @@
 {
   "和風": [
-    "吹雪の向こう.mp3"
+    "吹雪の向こう.mp3",
+    "Crimson_Winter_Gate.mp3",
+    "Thunder_and_Silk.mp3"
   ],
-  "中国風": [],
+  "中国風": [
+    "Iron_Petals_on_the_Wind.mp3",
+    "Silk_and_Iron.mp3",
+    "Steel_and_Silk.mp3",
+    "Strike_of_the_Iron_Lotus.mp3",
+    "Swing_Of_The_Jade_Blade.mp3"
+  ],
   "ボーカル": [
     "吹雪の向こう.mp3",
     "黎明を裂く.mp3",
