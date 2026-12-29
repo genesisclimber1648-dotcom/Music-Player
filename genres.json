@@ -25,29 +25,30 @@
     "友達のパルス.mp3",
     "友達のパルス (1).mp3",
     "ハチロクの正義.mp3",
-    "Fire_In_Our_Eyes.mp3"
+    "Fire_In_Our_Eyes.mp3",
+    "霧姫の誓い.mp3",
+    "君といた日々.mp3"
   ],
   "新曲": [
     "Storming_the_Crystal_Gate.mp3",
-    "The_Bachi’s_Final_Strike.mp3",
     "君といた日々.mp3",
     "Left_on_the_Dashboard.mp3",
     "霧姫の誓い.mp3",
     "Blade_Beneath_the_Moon.mp3",
     "Blade_Under_Moonlight.mp3",
-    "Midnight_Dojo_Strike.mp3",
-    "Shura_FC.mp3",
-    "Sorcerian_01_FC.mp3",
-    "Streets_of_Rage_Round_1_FC.mp3",
-    "Shura_no_Mon_02_FC.mp3",
-    "Ninja_Gaiden_01_MD.mp3",
-    "Ninja_Gaiden_02_MD.mp3",
+    "Midnight_Dojo_Strike.mp3"
+  ],
+  "チップチューン": [
     "Artificial_Intelligence_Bomb_MD.mp3",
     "Castlevania_02_MD.mp3",
-    "Wizardry_01_MD_Symphonic.mp3",
-    "Ninja_Gaiden_09_MD_Metal.mp3",
+    "Ninja_Gaiden_01_MD.mp3",
+    "Ninja_Gaiden_02_MD.mp3",
     "Ninja_Gaiden_09_MD_Metal (2).mp3",
-    "Ninja_Gaiden_09_MD_WaRock.mp3"
-  ],
-  "チップチューン": []
+    "Ninja_Gaiden_09_MD_Metal.mp3",
+    "Ninja_Gaiden_09_MD_WaRock.mp3",
+    "Shura_FC.mp3",
+    "Shura_no_Mon_02_FC.mp3",
+    "Sorcerian_01_FC.mp3",
+    "Wizardry_01_MD_Symphonic.mp3"
+  ]
 }
