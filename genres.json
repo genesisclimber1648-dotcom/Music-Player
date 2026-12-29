@@ -2,7 +2,13 @@
   "和風": [
     "吹雪の向こう.mp3",
     "Crimson_Winter_Gate.mp3",
-    "Thunder_and_Silk.mp3"
+    "Thunder_and_Silk.mp3",
+    "Beyond_the_Crimson_Temple.mp3",
+    "The_Bachi’s_Final_Strike.mp3",
+    "Blade_Beneath_the_Moon.mp3",
+    "Blade_Under_Moonlight.mp3",
+    "Midnight_Dojo_Strike.mp3",
+    "霧姫の誓い.mp3"
   ],
   "中国風": [
     "Iron_Petals_on_the_Wind.mp3",
@@ -30,5 +36,6 @@
     "Blade_Beneath_the_Moon.mp3",
     "Blade_Under_Moonlight.mp3",
     "Midnight_Dojo_Strike.mp3"
-  ]
+  ],
+  "チップチューン": []
 }
