@@ -762,6 +762,10 @@
     #genre-editor #genre-status:empty { display: none; }
     #genre-editor button:disabled { opacity: .55; }
     #genre-editor a { color: #bdd8ff; }
+    #tab-order { min-width: 0; flex: 1; display: flex; gap: 6px; overflow-x: auto; padding: 2px; }
+    #genre-editor #tab-order button { border-radius: 22px; font-size: 14px; }
+    #genre-editor #tab-order [aria-pressed=true] { background: #316acf; color: white; }
+    #genre-editor .order-controls button { min-width: 46px; color: #bfdbff; }
     #genre-editor [hidden] { display: none; }
   </style>
 </head>
@@ -865,6 +869,12 @@
       <select id="genre-select" aria-label="編集するジャンル"></select>
       <span id="genre-count"></span>
     </div>
+    <div data-edit class="editor-row order-controls">
+      <button id="move-left" type="button" aria-label="選択したタブを左に移動">←</button>
+      <div id="tab-order" role="group" aria-label="タブの並び順"></div>
+      <button id="move-right" type="button" aria-label="選択したタブを右に移動">→</button>
+    </div>
+    <div data-edit class="editor-note" id="order-position" aria-live="polite"></div>
     <input data-edit type="search" id="genre-search" aria-label="曲名で検索" placeholder="曲名で検索">
     <div data-edit id="genre-songs"></div>
     <div data-edit class="editor-note">チェックを外すと、このジャンルからだけ曲が外れます。</div>
@@ -891,14 +901,20 @@
     const genreKey = "Music-Player/genre-edits-v1";
     const publicNames = [...(window.GENRES || [])];
     const publicLabels = new Map(trackList.map(t => [t, trackGenres(t).filter(g => g !== "その他")]));
-    let localEdits = [];
+    let localEdits = [], localOrder = [];
     try {
-      const saved = JSON.parse(localStorage.getItem(genreKey) || "[]");
+      const data = JSON.parse(localStorage.getItem(genreKey) || "[]");
+      const saved = Array.isArray(data) ? data : data?.edits;
+      if (Array.isArray(data?.order)) localOrder = data.order;
       if (Array.isArray(saved) && saved.every(e => typeof e?.name === "string" &&
           Array.isArray(e.add) && Array.isArray(e.remove))) localEdits = saved;
     } catch {}
-    function applyGenres(edits) {
-      window.GENRES = [...new Set([...publicNames, ...edits.map(e => e.name)])];
+    function orderedNames(names, order) {
+      const available = new Set(names);
+      return [...new Set([...order.filter(n => available.has(n)), ...available])];
+    }
+    function applyGenres(edits, order = []) {
+      window.GENRES = orderedNames([...publicNames, ...edits.map(e => e.name)], order);
       for (const track of trackList) {
         const key = songPath(track);
         const labels = new Set(publicLabels.get(track));
@@ -914,7 +930,7 @@
     const reserved = ["すべて", "お気に入り", "その他"];
     applyGenres([]);
     const sharedGenres = genreMap();
-    if (localEdits.length) applyGenres(localEdits);
+    if (localEdits.length || localOrder.length) applyGenres(localEdits, localOrder);
     const player = document.getElementById("media-player");
     const videoStage = document.getElementById("video-stage");
     const videoToggleBtn = document.getElementById("video-toggle-btn");
@@ -1469,10 +1485,50 @@
       genreSongs.scrollTop = 0;
     }
 
-    function selectGenre(name) {
+    const orderBar = document.getElementById("tab-order");
+    const moveLeft = document.getElementById("move-left");
+    const moveRight = document.getElementById("move-right");
+    function renderOrder() {
+      const names = [...draft.keys()];
+      const index = names.indexOf(genreSelect.value);
+      moveLeft.disabled = index <= 0;
+      moveRight.disabled = index < 0 || index === names.length - 1;
+      orderBar.replaceChildren();
+      for (const name of names) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = name;
+        button.setAttribute("aria-pressed", String(name === genreSelect.value));
+        button.addEventListener("click", () => selectGenre(name));
+        orderBar.appendChild(button);
+      }
+      field("order-position").textContent = index < 0 ? "" :
+        "タブを選んで矢印で移動　" + (index + 1) + " / " + names.length;
+      requestAnimationFrame(() => {
+        const active = orderBar.querySelector('[aria-pressed="true"]');
+        if (active) orderBar.scrollLeft += active.getBoundingClientRect().left -
+          orderBar.getBoundingClientRect().left + (active.offsetWidth - orderBar.clientWidth) / 2;
+      });
+    }
+    function moveTab(step) {
+      const name = genreSelect.value;
+      const entries = [...draft];
+      const i = entries.findIndex(([key]) => key === name);
+      if (i < 0 || !entries[i + step]) return;
+      [entries[i], entries[i + step]] = [entries[i + step], entries[i]];
+      draft = new Map(entries);
+      updateOptions(name);
+    }
+    moveLeft.addEventListener("click", () => moveTab(-1));
+    moveRight.addEventListener("click", () => moveTab(1));
+    function updateOptions(name) {
       genreSelect.replaceChildren();
       for (const genre of draft.keys()) genreSelect.add(new Option(genre, genre));
       genreSelect.value = name;
+      renderOrder();
+    }
+    function selectGenre(name) {
+      updateOptions(name);
       genreSearch.value = "";
       renderGenreSongs();
     }
@@ -1491,6 +1547,7 @@
     });
     genreSearch.addEventListener("input", renderGenreSongs);
     genreSelect.addEventListener("change", () => {
+      renderOrder();
       genreSearch.value = "";
       renderGenreSongs();
     });
@@ -1510,7 +1567,7 @@
     const queued = field("queued-songs");
     let adding = false;
     let pendingSongs = [];
-    let baseline, changes, publishing = false, published = false;
+    let baseline, changes, publishOrder, publishing = false, published = false;
 
 
     function genreMap() {
@@ -1601,6 +1658,11 @@
       } finally { setBusy(false); }
     });
 
+    function changedOrder(base) {
+      const names = [...draft.keys()];
+      const original = [...new Set([...base.keys(), ...names])];
+      return names.some((name, i) => original[i] !== name) ? names : [];
+    }
     function getChanges(base = baseline) {
       const result = [];
       for (const [name, paths] of draft) {
@@ -1661,14 +1723,16 @@
       const data = await request("/git/blobs/" + config.sha);
       const groups = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data.content), c => c.charCodeAt(0))));
       const entries = [];
-      if (changes.length || songs.length) {
+      if (changes.length || songs.length || publishOrder.length) {
         const updated = mergeGroups(groups, changes);
         if (songs.length) {
           const recent = new Set(updated["新曲"] || []);
           for (const song of songs) recent.add(song.title + ".mp3");
           updated["新曲"] = [...recent];
         }
-        entries.push({path:"genres.json", mode:"100644", type:"blob", content:JSON.stringify(updated, null, 2) + "\n"});
+        const keys = orderedNames(Object.keys(updated), publishOrder);
+        const content = JSON.stringify(updated, keys, 2) + "\n";
+        entries.push({path:"genres.json", mode:"100644", type:"blob", content});
       }
       for (const song of songs) {
         if (tree.tree.some(item => /^(media|images|lyrics)\//i.test(item.path) &&
@@ -1712,6 +1776,7 @@
       adding = addSongs;
       published = false;
       changes = [];
+      publishOrder = [];
       saveButton.hidden = false;
       field("genre-heading").textContent = adding ? "新曲追加" : "ジャンル編集";
       upload.hidden = !adding;
@@ -1743,16 +1808,17 @@
         renderGenreSongs();
         return;
       }
-      if (!published && (pendingSongs.length || (!adding && getChanges().length) || audio.files.length || artwork.files.length || words.files.length || genreName.value.trim()) &&
+      if (!published && (pendingSongs.length || (!adding && (getChanges().length || changedOrder(baseline).length)) || audio.files.length || artwork.files.length || words.files.length || genreName.value.trim()) &&
           !confirm("保存していない変更を破棄しますか？")) return;
       resetDraft();
       editor.close();
     }
     cancelButton.addEventListener("click", cancelEdit);
     editor.addEventListener("cancel", e => { e.preventDefault(); cancelEdit(); });
-    function refreshGenres(next) {
+    function refreshGenres(next, order = []) {
       localEdits = next;
-      applyGenres(next);
+      localOrder = order;
+      applyGenres(next, order);
       const current = trackList.find(t => getTrackKey(t) === currentTrackKey);
       if (current) {
         currentGenreEl.textContent = sheetGenreEl.textContent = current.genre;
@@ -1768,11 +1834,13 @@
           return;
         }
         changes = getChanges(sharedGenres);
-        if (!changes.length) {
+        publishOrder = changedOrder(sharedGenres);
+        if (!changes.length && !publishOrder.length) {
           editorMessage("まだ変更がありません。", true);
           return;
         }
         const summary = [];
+        if (publishOrder.length) summary.push("タブの順番　" + publishOrder.join(" → "));
         for (const edit of changes) {
           summary.push((edit.create ? "新規ジャンル　" : "ジャンル　") + edit.name);
           for (const name of edit.add) summary.push("＋ " + name);
@@ -1788,9 +1856,10 @@
       if (!adding && publishPanel.hidden) {
         if (genreName.value.trim()) return editorMessage("「＋ 作成」でジャンルを追加してください。", true);
         const next = getChanges(sharedGenres);
-        try { localStorage.setItem(genreKey, JSON.stringify(next)); }
+        const order = changedOrder(sharedGenres);
+        try { localStorage.setItem(genreKey, JSON.stringify({edits: next, order})); }
         catch { return editorMessage("ブラウザに保存できません。空き容量や設定を確認してください。", true); }
-        refreshGenres(next);
+        refreshGenres(next, order);
         resetDraft();
         editor.close();
         return;
@@ -1822,6 +1891,7 @@
               publicLabels.set(track, [...labels]);
             }
           }
+          publicNames.splice(0, publicNames.length, ...draft.keys());
           sharedGenres.clear();
           for (const [name, paths] of draft) sharedGenres.set(name, new Set(paths));
           refreshGenres([]);
