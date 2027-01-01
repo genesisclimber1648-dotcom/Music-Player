@@ -22,9 +22,20 @@ AUDIO_EXTS = {".mp4", ".m4a", ".mp3"}
 IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp"]
 
 
+# 表示と並べ替えにだけ使い、音源や関連ファイルの参照先は維持する。
+DISPLAY_TITLES = {
+    "01_Solitary_Flight_FC.mp3": "Solitary_Fight_FC",
+    "Shura_FC.mp3": "Shura_no_Mon_01_FC",
+}
+
+
+def display_title(path: Path) -> str:
+    return DISPLAY_TITLES.get(path.relative_to(MEDIA_DIR).as_posix(), path.stem)
+
+
 def natural_sort_key(path: Path):
     # 曲名の先頭の The だけを並べ替え時に除外。ファイル名では空白の代わりに _ も使う。
-    title = re.sub(r"^the[\s_]+", "", path.stem, flags=re.IGNORECASE)
+    title = re.sub(r"^the[\s_]+", "", display_title(path), flags=re.IGNORECASE)
     sort_path = path.with_name(title + path.suffix) if title else path
     parts = re.split(r"(\d+)", str(sort_path).lower())
     return [int(p) if p.isdigit() else p for p in parts], str(path)
@@ -89,7 +100,7 @@ def main():
             rel_posix = file_path.as_posix()
             tracks.append({
                 "id": f"track_{idx:04d}",
-                "title": stem,
+                "title": display_title(file_path),
                 "genres": labels,
                 "genre": " / ".join(labels),
                 "src": "./" + quote(rel_posix, safe="/"),
